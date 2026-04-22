@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PharmCalc Pro — ระบบคำนวณยาเภสัชกรรม</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+      :root {
+    --bg: #f8fafc;           /* พื้นหลังหลักสีเทาอ่อนมาก */
+    --surface: #ffffff;      /* พื้นหลังการ์ดสีขาวบริสุทธิ์ */
+    --surface2: #f1f5f9;     /* พื้นหลัง Input/Select สีเทาอ่อน */
+    --border: #e2e8f0;       /* เส้นขอบสีอ่อน */
+    --accent: #00b894;       /* สีเขียวหลัก */
+    --accent2: #0984e3;      /* สีฟ้าหลัก */
+    --warn: #f39c12;         /* สีส้มคำเตือน */
+    --danger: #d63031;       /* สีแดงอันตราย */
+    --text: #1e293b;         /* ตัวอักษรหลักสีเข้ม (Deep Slate) */
+    --text-dim: #64748b;     /* ตัวอักษรรอง */
+    --text-muted: #94a3b8;   /* ตัวอักษรจาง */
+    --green: #22c55e;
+    --yellow: #f59e0b;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'IBM Plex Sans Thai', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* --- HEADER --- */
+  header {
+    background: #ffffff;
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    position: sticky; top: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 60px;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    color: white;
+  }
+  .logo-text { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.5px; color: var(--text); }
+  .logo-text span { color: var(--accent); }
+  .header-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    background: #fef2f2;
+    color: var(--danger);
+    border: 1px solid #fee2e2;
+    padding: 3px 10px; border-radius: 20px;
+    letter-spacing: 0.5px;
+  }
+
+  /* --- LAYOUT --- */
+  .app { display: flex; height: calc(100vh - 60px); }
+
+  /* --- SIDEBAR --- */
+  .sidebar {
+    width: 220px; flex-shrink: 0;
+    background: #f1f5f9;
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 1rem 0;
+  }
+  .sidebar-section { margin-bottom: 0.5rem; }
+  .sidebar-label {
+    font-size: 0.65rem; font-weight: 600; letter-spacing: 1.5px;
+    color: var(--text-dim); text-transform: uppercase;
+    padding: 0.5rem 1rem 0.25rem;
+  }
+  .sidebar-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 0.55rem 1rem;
+    cursor: pointer;
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .sidebar-item:hover { background: #e2e8f0; color: var(--text); }
+  .sidebar-item.active {
+    background: #ffffff;
+    color: var(--accent2);
+    border-left-color: var(--accent2);
+    font-weight: 600;
+  }
+  .sidebar-item .icon { font-size: 14px; width: 18px; text-align: center; }
+
+  /* --- MAIN CONTENT --- */
+  .main {
+    flex: 1; overflow-y: auto;
+    padding: 2rem;
+    background: var(--bg);
+  }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; animation: fadein 0.2s ease; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* --- SECTION HEADER --- */
+  .section-header { margin-bottom: 1.5rem; }
+  .section-title {
+    font-size: 1.4rem; font-weight: 700;
+    display: flex; align-items: center; gap: 10px;
+    color: var(--text);
+  }
+  .section-title .badge {
+    font-size: 0.65rem; font-weight: 600;
+    background: #ecfdf5; color: var(--accent);
+    border: 1px solid #d1fae5;
+    padding: 2px 8px; border-radius: 20px;
+  }
+  .section-desc { color: var(--text-dim); font-size: 0.85rem; margin-top: 0.3rem; }
+
+  /* --- GRID --- */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem; }
+  @media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  /* --- CARD --- */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.4rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .card-title {
+    font-size: 0.85rem; font-weight: 600;
+    color: var(--text-dim); text-transform: uppercase;
+    letter-spacing: 0.5px; margin-bottom: 1rem;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  /* --- FORM ELEMENTS --- */
+  .form-group { margin-bottom: 0.9rem; }
+  .form-label {
+    display: block; font-size: 0.78rem; font-weight: 500;
+    color: var(--text-dim); margin-bottom: 0.3rem;
+  }
+  .form-row { display: flex; gap: 0.8rem; }
+  .form-row .form-group { flex: 1; }
+  input[type="number"], input[type="text"], select {
+    width: 100%;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 0.55rem 0.75rem;
+    font-size: 0.875rem;
+    font-family: inherit;
+    transition: all 0.15s;
+    outline: none;
+  }
+  input:focus, select:focus {
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 2px rgba(9, 132, 227, 0.1);
+  }
+  select option { background: #ffffff; }
+
+  /* --- BUTTONS --- */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 0.55rem 1.2rem;
+    border: none; border-radius: 8px;
+    font-family: inherit; font-size: 0.85rem; font-weight: 600;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #00b894);
+    color: #ffffff;
+  }
+  .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+  .btn-secondary {
+    background: var(--surface2); color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { color: var(--text); border-color: var(--text-muted); }
+  .btn-full { width: 100%; justify-content: center; }
+
+  /* --- RESULT BOX --- */
+  .result-box {
+    margin-top: 1rem;
+    background: #f0fdfa;
+    border: 1px solid #ccfbf1;
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+    display: none;
+  }
+  .result-box.show { display: block; animation: fadein 0.2s ease; }
+  .result-box.error {
+    background: #fef2f2;
+    border-color: #fee2e2;
+  }
+  .result-label {
+    font-size: 0.7rem; font-weight: 600; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--text-dim);
+    margin-bottom: 0.4rem;
+  }
+  .result-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.5rem; font-weight: 600;
+    color: var(--accent);
+  }
+  .result-value.error { color: var(--danger); font-size: 0.85rem; font-family: inherit; }
+  .result-unit { font-size: 0.8rem; color: var(--text-dim); margin-top: 0.2rem; }
+  .result-note {
+    font-size: 0.75rem; color: #b45309;
+    margin-top: 0.6rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid #fde68a;
+  }
+  .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-top: 0.4rem; }
+  .result-item { }
+  .result-item .rlabel { font-size: 0.65rem; color: var(--text-dim); margin-bottom: 2px; text-transform: uppercase; }
+  .result-item .rval {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.1rem; color: var(--accent2);
+    font-weight: 600;
+  }
+
+  /* --- ALERT BOX --- */
+  .alert {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: #fffbeb;
+    border: 1px solid #fef3c7;
+    border-radius: 10px; padding: 1rem;
+    font-size: 0.8rem; color: #92400e;
+    margin-bottom: 1.5rem;
+  }
+  .alert .icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+  /* --- DIVIDER --- */
+  .divider { height: 1px; background: var(--border); margin: 1.2rem 0; }
+
+  /* --- TAGS --- */
+  .tag {
+    display: inline-block;
+    font-size: 0.65rem; font-weight: 600;
+    padding: 2px 7px; border-radius: 4px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .tag-danger { background: #fef2f2; color: var(--danger); }
+  .tag-warn { background: #fffbeb; color: #d97706; }
+
+  /* --- FORMULA HINT --- */
+  .formula-hint {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    background: var(--surface2);
+    border-radius: 6px; padding: 0.5rem 0.75rem;
+    margin-bottom: 1rem;
+    border-left: 3px solid var(--accent2);
+  }
+
+  /* --- SCROLLBAR --- */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">💊</div>
+    <div class="logo-text"><span>Pharm</span>Calc Pro</div>
+  </div>
+  <div class="header-badge">⚠ Double-check โดยเภสัชกรทุกครั้ง</div>
+</header>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">ข้อมูลผู้ป่วย</div>
+      <div class="sidebar-item active" onclick="showTab('body')">
+        <span class="icon">🧍</span> Body Metrics
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">ไต & ขนาดยา</div>
+      <div class="sidebar-item" onclick="showTab('crcl')">
+        <span class="icon">🫘</span> CrCl (Cockcroft-Gault)
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">สารน้ำทางหลอดเลือด</div>
+      <div class="sidebar-item" onclick="showTab('iv')">
+        <span class="icon">💉</span> IV Rate / Drip Rate
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">ยาเด็ก</div>
+      <div class="sidebar-item" onclick="showTab('pediatric')">
+        <span class="icon">🧒</span> Pediatric Dosing
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">High-Alert Meds</div>
+      <div class="sidebar-item" onclick="showTab('heparin')">
+        <span class="icon">🩸</span> Heparin Drip
+      </div>
+      <div class="sidebar-item" onclick="showTab('insulin')">
+        <span class="icon">🩹</span> Insulin Drip
+      </div>
+      <div class="sidebar-item" onclick="showTab('vaso')">
+        <span class="icon">❤️</span> Vasopressors
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">การผสมยา</div>
+      <div class="sidebar-item" onclick="showTab('dilution')">
+        <span class="icon">🧪</span> Dilution & Alligation
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">เภสัชจลนศาสตร์</div>
+      <div class="sidebar-item" onclick="showTab('pk')">
+        <span class="icon">📈</span> Loading & Maintenance
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">หน่วยวัด</div>
+      <div class="sidebar-item" onclick="showTab('convert')">
+        <span class="icon">🔄</span> Unit Conversion
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ==================== BODY METRICS ==================== -->
+    <div id="tab-body" class="tab-content active">
+      <div class="section-header">
+        <div class="section-title">🧍 Body Metrics <span class="badge">IBW · AdjBW · BSA · BMI</span></div>
+        <div class="section-desc">คำนวณน้ำหนักอ้างอิงและค่าทางกายภาพของผู้ป่วย</div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">📋 ข้อมูลผู้ป่วย</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">น้ำหนักจริง (kg)</label>
+              <input type="number" id="bm-weight" placeholder="เช่น 70" step="0.1" min="1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">ส่วนสูง (cm)</label>
+              <input type="number" id="bm-height" placeholder="เช่น 170" step="0.5" min="50">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">เพศ</label>
+            <select id="bm-gender">
+              <option value="male">ชาย</option>
+              <option value="female">หญิง</option>
+            </select>
+          </div>
+          <button class="btn btn-primary btn-full" onclick="calcBodyMetrics()">🧮 คำนวณ</button>
+        </div>
+        <div class="card">
+          <div class="card-title">📊 ผลการคำนวณ</div>
+          <div id="result-body" class="result-box">
+            <div class="result-grid">
+              <div class="result-item"><div class="rlabel">BMI</div><div class="rval" id="r-bmi">—</div></div>
+              <div class="result-item"><div class="rlabel">BMI Category</div><div class="rval" id="r-bmi-cat" style="font-size:0.85rem;font-family:inherit;">—</div></div>
+              <div class="result-item"><div class="rlabel">IBW (kg)</div><div class="rval" id="r-ibw">—</div></div>
+              <div class="result-item"><div class="rlabel">AdjBW (kg)</div><div class="rval" id="r-adjbw">—</div></div>
+              <div class="result-item"><div class="rlabel">LBW (kg)</div><div class="rval" id="r-lbw">—</div></div>
+              <div class="result-item"><div class="rlabel">BSA (m²)</div><div class="rval" id="r-bsa">—</div></div>
+            </div>
+          </div>
+          <div style="margin-top:1rem;">
+            <div class="formula-hint">IBW ♂ = 50 + 2.3×(in>60)<br>IBW ♀ = 45.5 + 2.3×(in>60)<br>AdjBW = IBW + 0.4×(ABW−IBW)<br>BSA = √(ht×wt/3600)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== CrCl ==================== -->
+    <div id="tab-crcl" class="tab-content">
+      <div class="section-header">
+        <div class="section-title">🫘 CrCl — Cockcroft-Gault <span class="badge">Renal Dosing</span></div>
+        <div class="section-desc">ประเมินการทำงานของไตและปรับขนาดยา</div>
+      </div>
+      <div class="alert"><span class="icon">⚠️</span> ใช้ IBW หรือ AdjBW แทน ABW ในผู้ป่วยอ้วน (ABW > 30% ของ IBW)</div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">📋 ข้อมูลผู้ป่วย</div>
+          <div class="formula-hint">CrCl = [(140−age)×weight] / (72×SCr) × 0.85 (female)</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">อายุ (ปี)</label>
+              <input type="number" id="cc-age" placeholder="เช่น 65" min="1" max="120">
+            </div>
+            <div class="form-group">
+              <label class="form-label">น้ำหนัก (kg)</label>
+              <input type="number" id="cc-weight" placeholder="IBW/AdjBW" step="0.1">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">SCr (mg/dL)</label>
+              <input type="number" id="cc-scr" placeholder="เช่น 1.2" step="0.01" min="0.1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">เพศ</label>
+              <select id="cc-gender">
+                <option value="male">ชาย</option>
+                <option value="female">หญิง</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-full" onclick="calcCrCl()">🧮 คำนวณ CrCl</button>
+        </div>
+        <div class="card">
+          <div class="card-title">📊 ผลลัพธ์</div>
+          <div id="result-crcl" class="result-box">
+            <div class="result-label">Creatinine Clearance</div>
+            <div class="result-value" id="r-crcl">—</div>
+            <div class="result-unit">mL/min</div>
+            <div class="divider"></div>
+            <div class="result-label">ระดับการทำงานของไต</div>
+            <div id="r-crcl-stage" style="font-size:0.9rem; margin-top:4px;"></div>
+            <div class="result-note" id="r-crcl-note"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== IV RATE ==================== -->
+    <div id="tab-iv" class="tab-content">
+      <div class="section-header">
+        <div class="section-title">💉 IV Rate & Drip Rate <span class="badge">Infusion</span></div>
+        <div class="section-desc">คำนวณอัตราหยด สารน้ำ และ Weight-based infusion</div>
+      </div>
+      <div class="grid-2">
+        <!-- IV Rate -->
+        <div class="card">
+          <div class="card-title">💧 IV Rate (mL/hr)</div>
+          <div class="formula-hint">Rate = Volume (mL) / Time (hr)</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">ปริมาตร (mL)</label>
+              <input type="number" id="iv-vol" placeholder="เช่น 500" min="1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">เวลา (ชั่วโมง)</label>
+              <input type="number" id="iv-time" placeholder="เช่น 8" step="0.5" min="0.1">
+            </div>
+          </div>
+          <button class="btn btn-primary btn-full" onclick="calcIVRate()">คำนวณ</button>
+          <div id="result-iv" class="result-box">
+            <div class="result-label">IV Rate</div>
+            <div class="result-value" id="r-ivrate">—</div>
+            <div class="result-unit">mL/hr</div>
+          </div>
+        </div>
+        <!-- Drip Rate -->
+        <div class="card">
+          <div class="card-title">🩺 Drip Rate (drops/min)</div>
+          <div class="formula-hint">Drip = Volume(mL) × Drop Factor / [Time(min)]</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">ปริมาตร (mL)</label>
+              <input type="number" id="dr-vol" placeholder="เช่น 500" min="1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">เวลา (นาที)</label>
+              <input type="number" id="dr-time" placeholder="เช่น 480" min="1">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Drop factor (gtts/mL)</label>
+            <select id="dr-factor">
+              <option value="20">20 gtts/mL (Macrodrip)</option>
+              <option value="10">10 gtts/mL (Macrodrip)</option>
+              <option value="15">15 gtts/mL (Macrodrip)</option>
+              <option value="60">60 gtts/mL (Microdrip)</option>
+            </select>
+          </div>
+          <button class="btn btn-primary btn-full" onclick="calcDripRate()">คำนวณ</button>
+          <div id="result-drip" class="result-box">
+            <div class="result-label">Drip Rate</div>
+            <div class="result-value" id="r-drip">—</div>
+            <div class="result-unit">drops/min</div>
+          </div>
+        </div>
+        <!-- Weight-Based Infusion -->
+        <div class="card" style="grid-column:1/-1">
+          <div class="card-title">⚖️ Weight-Based Infusion Rate</div>
+          <div class="formula-hint">Rate(mL/hr) = Dose(mcg/kg/min) × Weight(kg) × 60 / Concentration(mcg/mL)</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Dose (mcg/kg/min)</label>
+              <input type="number" id="wb-dose" placeholder="เช่น 5" step="0.1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">น้ำหนัก (kg)</label>
+              <input type="number" id="wb-weight" placeholder="เช่น 70" step="0.1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Drug (mg)</label>
+              <input type="number" id="wb-drugmg" placeholder="เช่น 400" step="1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Bag volume (mL)</label>
+              <input type="number" id="wb-bagml" placeholder="เช่น 250" step="1">
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="calcWeightBased()">คำนวณ</button>
+          <div id="result-wb" class="result-box">
+            <div class="result-grid">
+              <div class="result-item"><div class="rlabel">Concentration</div><div class="rval" id="r-wb-conc">—</div></div>
+              <div class="result-item"><div class="rlabel">IV Rate</div><div class="rval" id="r-wb-rate">—</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PEDIATRIC ==================== -->
+    <div id="tab-pediatric" class="tab-content">
+      <div class="section-header">
+        <div class="section-title">🧒 Pediatric Dosing <span class="badge">Clark · Young · Fried · BSA</span></div>
+        <div class="section-desc">สูตรคำนวณขนาดยาสำหรับเด็ก</div>
+      </div>
+      <div class="alert"><span class="icon">⚠️</span> สูตรเหล่านี้เป็นการประมาณการเท่านั้น ควรใช้ผลิตภัณฑ์สำหรับเด็กและปรึกษาเภสัชกรกุมารเวชกรรม</div>
+      <div class="card">
+        <div class="card-title">📋 ข้อมูลเด็ก</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">น้ำหนัก (kg)</label>
+            <input type="number" id="ped-weight" placeholder="เช่น 15" step="0.1" min="0.5">
+          </div>
+          <div class="form-group">
+            <label class="form-label">อายุ (ปี)</label>
+            <input type="number" id="ped-age" placeholder="เช่น 5" step="0.5" min="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">อายุ (เดือน) <span style="color:var(--text-dim)">สำหรับ Fried</span></label>
+            <input type="number" id="ped-agemonth" placeholder="เช่น 18" step="1" min="0">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Adult Dose (mg)</label>
+          <input type="number" id="ped-adultdose" placeholder="เช่น 500" step="1">
+        </div>
+        <button class="btn btn-primary" onclick="calcPediatric()">🧮 คำนวณทุกสูตร</button>
+      </div>
+      <div id="result-ped" class="result-box" style="margin-top:1.2rem;">
+        <div class="result-grid">
+          <div class="result-item"><div class="rlabel">Clark's Rule</div><div class="rval" id="r-clark">—</div></div>
+          <div class="result-item"><div class="rlabel">Young's Rule</div><div class="rval" id="r-young">—</div></div>
+          <div class="result-item"><div class="rlabel">Fried's Rule (infant)</div><div class="rval" id="r-fried">—</div></div>
+          <div class="result-item"><div class="rlabel">BSA Method</div><div class="rval" id="r-ped-bsa">—</div></div>
+        </div>
+        <div class="result-unit" style="margin-top:0.5rem;">mg</div>
+      </div>
+      <div style="margin-top:1rem;" class="card">
+        <div class="card-title">📐 สูตรอ้างอิง</div>
+        <div class="formula-hint">
+          Clark's = (weight/150) × Adult dose<br>
+          Young's = age/(age+12) × Adult dose<br>
+          Fried's = age(months)/150 × Adult dose<br>
+          BSA Method = (child BSA/1.73) × Adult dose
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== HEPARIN ==================== -->
+    <div id="tab-heparin" class="tab-content">
+      <div class="section-header">
+        <div class="section-title">🩸 Heparin Drip <span class="badge tag-danger">High-Alert</span></div>
+        <div class="section-desc">คำนวณ Heparin infusion และ bolus ตามน้ำหนัก</div>
+      </div>
+      <div class="alert"><span class="icon">🚨</span> <strong>HIGH-ALERT MEDICATION</strong> — ต้องตรวจสอบโดยเภสัชกรและพยาบาลทุกครั้ง ติดตาม aPTT อย่างสม่ำเสมอ</div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">📋 ข้อมูล</div>
+          <div class="formula-hint">Std: Heparin 25,000 units in NS 250 mL = 100 units/mL</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">น้ำหนัก (kg)</label>
+              <input type="number" id="hep-weight" placeholder="เช่น 70" step="0.1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Heparin (units)</label>
+              <input type="number" id="hep-units" placeholder="เช่น 25000" value="25000">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Bag Volume (mL)</label>
+              <input type="number" id="hep-bagml" placeholder="เช่น 250" value="250">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Bolus dose (units/kg)</label>
+              <input type="number" id="hep-bolus" placeholder="เช่น 80" value="80">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Initial infusion rate (units/kg/hr)</label>
+            <input type="number" id="hep-initrate" placeholder="เช่น 18" value="18">
+          </div>
+          <button class="btn btn-primary btn-full" onclick="calcHeparin()">คำนวณ</button>
+        </div>
+        <div class="card">
+          <div class="card-title">📊 ผลลัพธ์</div>
+          <div id="result-hep" class="result-box">
+            <div class="result-grid">
+              <div class="result-item"><div class="rlabel">Concentration</div><div class="rval" id="r-hep-conc">—</div></div>
+              <div class="result-item"><div class="rlabel">Bolus (units)</div><div class="rval" id="r-hep-bolus">—</div></div>
+              <div class="result-item"><div class="rlabel">Bolus ปริมาตร</div><div class="rval" id="r-hep-bolvol">—</div></div>
+              <div class="result-item"><div class="rlabel">Initial Rate</div><div class="rval" id="r-hep-rate">—</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== INSULIN ==================== -->
+    <div id="tab-insulin" class="tab-content">
+      <div class="section-header">
+        <div class="section-title">🩹 Insulin Drip <span class="badge tag-danger">High-Alert</span></div>
+        <div class="section-desc">คำนวณ Regular Insulin infusion</div>
+      </div>
+      <div class="alert"><span class="icon">🚨</span> <strong>HIGH-ALERT MEDICATION</strong> — ติดตามระดับน้ำตาลทุก 1-2 ชั่วโมง เสี่ยงต่อภาวะ hypoglycemia</div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">📋 ข้อมูล</div>
+          <div class="formula-hint">Std: Regular Insulin 100 units in NS 100 mL = 1 unit/mL</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Insulin (units)</label>
+              <input type="number" id="ins-units" value="100">
+            </div>
+            <div class="form-group">
+              <label class="form-label">NS Volume (mL)</label>
+              <input type="number" id="ins-vol" value="100">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">ต้องการ Dose (units/hr)</label>
+            <input type="number" id="ins-dose" placeholder="เช่น 2" step="0.1" min="0">
+          </div>
+          <button class="btn btn-primary btn-full" onclick="calcInsulin()">คำนวณ</button>
+        </div>
+        <div class="card">
+          <div class="card-title">📊 ผลลัพธ์</div>
+          <div id="result-ins" class="result-box">
+            <div class="result-grid">
+              <div class="result-item"><div class="rlabel">Concentration</div><div class="rval" id="r-ins-conc">—</div></div>
+              <div class="result-item"><div class="rlabel">IV Rate</div><div class="rval" id="r-ins-rate">—</div></div>
+            </div>
+            <div class="result-unit">units/mL &nbsp;|&nbsp; mL/hr</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VASOPRESSORS ==================== -->
+    <div id="tab-vaso" class="tab-content">
+      <div class="section-header">
+        <div class="section-title">❤️ Vasopressors <span class="badge tag-danger">High-Alert</span></div>
+        <div class="section-desc">Dopamine, Norepinephrine, Dobutamine</div>
+      </div>
+      <div class="alert"><span class="icon">🚨</span> <strong>HIGH-ALERT MEDICATION</strong> — ใช้เฉพาะใน ICU/Critical care ติดตาม BP, HR และ urine output อย่างต่อเนื่อง</div>
+      <div class="card">
+        <div class="card-title">⚙️ คำนวณ Vasopressor Infusion</div>
+        <div class="formula-hint">Rate(mL/hr) = Dose(mcg/kg/min) × Weight(kg) × 60 / Concentration(mcg/mL)</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">ยา</label>
+            <select id="vaso-drug">
+              <option value="dopamine">Dopamine</option>
+              <option value="norepinephrine">Norepinephrine</option>
+              <option value="dobutamine">Dobutamine</option>
+              <option value="epinephrine">Epinephrine</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Dose (mcg/kg/min)</label>
+            <input type="number" id="vaso-dose" placeholder="เช่น 5" step="0.1" min="0">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">น้ำหนัก (kg)</label>
+            <input type="number" id="vaso-weight" placeholder="เช่น 70" step="0.1">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Drug amount (mg)</label>
+            <input type="number" id="vaso-drugmg" placeholder="เช่น 400" step="1">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Diluent volume (mL)</label>
+            <input type="number" id="vaso-bagml" placeholder="เช่น 250" step="1">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="calcVaso()">คำนวณ</button>
+        <div id="result-vaso" class="result-box" style="margin-top:1rem;">
+          <div class="result-grid">
+            <div class="result-item"><div class="rlabel">Concentration</div><div class="rval" id="r-vaso-conc">—</div></div>
+            <div class="result-item"><div class="rlabel">IV Rate</div><div class="rval" id="r-vaso-rate">—</div></div>
+          </div>
+          <div class="result-unit">mcg/mL &nbsp;|&nbsp; mL/hr</div>
+          <div class="result-note" id="r-vaso-note"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== DILUTION ==================== -->
+    <div id="tab-dilution" class="tab-content">
+      <div class="section-header">
+        <div class="section-title">🧪 Dilution & Alligation <span class="badge">Mixing</span></div>
+        <div class="section-desc">คำนวณการผสมและเจือจางยา</div>
+      </div>
+      <div class="grid-2">
+        <!-- Simple Dilution C1V1=C2V2 -->
+        <div class="card">
+          <div class="card-title">🔬 Simple Dilution (C₁V₁ = C₂V₂)</div>
+          <div class="formula-hint">C₁V₁ = C₂V₂ → V₁ = C₂V₂/C₁</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">C₁ ความเข้มข้นต้น (%)</label>
+              <input type="number" id="dil-c1" placeholder="เช่น 70" step="0.1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">C₂ ความเข้มข้นที่ต้องการ (%)</label>
+              <input type="number" id="dil-c2" placeholder="เช่น 30" step="0.1">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">V₂ ปริมาตรที่ต้องการ (mL)</label>
+            <input type="number" id="dil-v2" placeholder="เช่น 100" step="1">
+          </div>
+          <button class="btn btn-primary btn-full" onclick="calcDilution()">คำนวณ</button>
+          <div id="result-dil" class="result-box">
+            <div class="result-label">ปริมาตรสาร C₁ ที่ต้องใช้ (V₁)</div>
+            <div class="result-value" id="r-dil-v1">—</div>
+            <div class="result-unit">mL + เติม diluent ให้ครบ <span id="r-dil-v2">—</span> mL</div>
+          </div>
+        </div>
+        <!-- Alligation -->
+        <div class="card">
+          <div class="card-title">⚖️ Alligation Method</div>
+          <div class="formula-hint">ผสม 2 ความเข้มข้นต่างกันให้ได้ความเข้มข้นที่ต้องการ</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">High conc (%) — A</label>
+              <input type="number" id="all-high" placeholder="เช่น 10" step="0.1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Low conc (%) — B</label>
+              <input type="number" id="all-low" placeholder="เช่น 2" step="0.1">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Desired conc (%)</label>
+              <input type="number" id="all-des" placeholder="เช่น 5" step="0.1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Total volume (mL)</label>
+              <input type="number" id="all-total" placeholder="เช่น 100" step="1">
+            </div>
+          </div>
+          <button class="btn btn-primary btn-full" onclick="calcAlligation()">คำนวณ</button>
+          <div id="result-all" class="result-box">
+            <div class="result-grid">
+              <div class="result-item"><div class="rlabel">High conc (mL)</div><div class="rval" id="r-all-high">—</div></div>
+              <div class="result-item"><div class="rlabel">Low conc (mL)</div><div class="rval" id="r-all-low">—</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PK ==================== -->
+    <div id="tab-pk" class="tab-content">
+      <div class="section-header">
+        <div class="section-title">📈 Loading & Maintenance Dose <span class="badge">PK</span></div>
+        <div class="section-desc">เภสัชจลนศาสตร์เบื้องต้น — Loading dose และ Maintenance dose</div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">🔋 Loading Dose</div>
+          <div class="formula-hint">LD = (Vd × Target_Cp × Weight) / F<br>Vd = Volume of Distribution (L/kg)<br>F = Bioavailability (0–1)</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Target Cp (mg/L)</label>
+              <input type="number" id="ld-cp" placeholder="เช่น 10" step="0.1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Vd (L/kg)</label>
+              <input type="number" id="ld-vd" placeholder="เช่น 0.5" step="0.01">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">น้ำหนัก (kg)</label>
+              <input type="number" id="ld-weight" placeholder="เช่น 70" step="0.1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Bioavailability F (0–1)</label>
+              <input type="number" id="ld-f" placeholder="เช่น 1.0" step="0.01" min="0.01" max="1" value="1">
+            </div>
+          </div>
+          <button class="btn btn-primary btn-full" onclick="calcLD()">คำนวณ Loading Dose</button>
+          <div id="result-ld" class="result-box">
+            <div class="result-label">Loading Dose</div>
+            <div class="result-value" id="r-ld">—</div>
+            <div class="result-unit">mg</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">🔄 Maintenance Dose</div>
+          <div class="formula-hint">MD = CL × Css × τ / F<br>CL = Clearance (L/hr/kg)<br>Css = Steady-state concentration<br>τ = Dosing interval (hr)</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">CL (L/hr/kg)</label>
+              <input type="number" id="md-cl" placeholder="เช่น 0.04" step="0.001">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Target Css (mg/L)</label>
+              <input type="number" id="md-css" placeholder="เช่น 10" step="0.1">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">น้ำหนัก (kg)</label>
+              <input type="number" id="md-weight" placeholder="เช่น 70" step="0.1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">τ Dosing interval (hr)</label>
+              <input type="number" id="md-tau" placeholder="เช่น 12" step="1">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Bioavailability F (0–1)</label>
+            <input type="number" id="md-f" placeholder="1.0" value="1" step="0.01" min="0.01" max="1">
+          </div>
+          <button class="btn btn-primary btn-full" onclick="calcMD()">คำนวณ Maintenance Dose</button>
+          <div id="result-md" class="result-box">
+            <div class="result-label">Maintenance Dose</div>
+            <div class="result-value" id="r-md">—</div>
+            <div class="result-unit">mg / dose</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== UNIT CONVERSION ==================== -->
+    <div id="tab-convert" class="tab-content">
+      <div class="section-header">
+        <div class="section-title">🔄 Unit Conversion <span class="badge">ครบชุด</span></div>
+        <div class="section-desc">แปลงหน่วยที่ใช้บ่อยในงานเภสัชกรรม</div>
+      </div>
+      <div class="grid-3">
+        <!-- Weight -->
+        <div class="card">
+          <div class="card-title">⚖️ น้ำหนัก</div>
+          <div class="form-group">
+            <label class="form-label">ค่าที่ต้องการแปลง</label>
+            <input type="number" id="conv-weight-val" placeholder="ใส่ค่า" step="any">
+          </div>
+          <div class="form-group">
+            <label class="form-label">จาก</label>
+            <select id="conv-weight-from">
+              <option value="kg">กิโลกรัม (kg)</option>
+              <option value="g">กรัม (g)</option>
+              <option value="mg">มิลลิกรัม (mg)</option>
+              <option value="mcg">ไมโครกรัม (mcg)</option>
+              <option value="lb">ปอนด์ (lb)</option>
+              <option value="oz">ออนซ์ (oz)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">ไปยัง</label>
+            <select id="conv-weight-to">
+              <option value="g">กรัม (g)</option>
+              <option value="kg">กิโลกรัม (kg)</option>
+              <option value="mg">มิลลิกรัม (mg)</option>
+              <option value="mcg">ไมโครกรัม (mcg)</option>
+              <option value="lb">ปอนด์ (lb)</option>
+              <option value="oz">ออนซ์ (oz)</option>
+            </select>
+          </div>
+          <button class="btn btn-primary btn-full" onclick="convertWeight()">แปลง</button>
+          <div id="result-conv-weight" class="result-box">
+            <div class="result-value" id="r-conv-weight" style="font-size:1.2rem;">—</div>
+          </div>
+        </div>
+        <!-- Volume -->
+        <div class="card">
+          <div class="card-title">💧 ปริมาตร</div>
+          <div class="form-group">
+            <label class="form-label">ค่าที่ต้องการแปลง</label>
+            <input type="number" id="conv-vol-val" placeholder="ใส่ค่า" step="any">
+          </div>
+          <div class="form-group">
+            <label class="form-label">จาก</label>
+            <select id="conv-vol-from">
+              <option value="L">ลิตร (L)</option>
+              <option value="mL">มิลลิลิตร (mL)</option>
+              <option value="mcL">ไมโครลิตร (µL)</option>
+              <option value="tsp">ช้อนชา (tsp)</option>
+              <option value="tbsp">ช้อนโต๊ะ (tbsp)</option>
+              <option value="fl_oz">ออนซ์ (fl oz)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">ไปยัง</label>
+            <select id="conv-vol-to">
+              <option value="mL">มิลลิลิตร (mL)</option>
+              <option value="L">ลิตร (L)</option>
+              <option value="mcL">ไมโครลิตร (µL)</option>
+              <option value="tsp">ช้อนชา (tsp)</option>
+              <option value="tbsp">ช้อนโต๊ะ (tbsp)</option>
+              <option value="fl_oz">ออนซ์ (fl oz)</option>
+            </select>
+          </div>
+          <button class="btn btn-primary btn-full" onclick="convertVolume()">แปลง</button>
+          <div id="result-conv-vol" class="result-box">
+            <div class="result-value" id="r-conv-vol" style="font-size:1.2rem;">—</div>
+          </div>
+        </div>
+        <!-- Temperature -->
+        <div class="card">
+          <div class="card-title">🌡️ อุณหภูมิ</div>
+          <div class="form-group">
+            <label class="form-label">ค่าที่ต้องการแปลง</label>
+            <input type="number" id="conv-temp-val" placeholder="ใส่ค่า" step="any">
+          </div>
+          <div class="form-group">
+            <label class="form-label">จาก → ไปยัง</label>
+            <select id="conv-temp-mode">
+              <option value="CtoF">°C → °F</option>
+              <option value="FtoC">°F → °C</option>
+              <option value="CtoK">°C → K</option>
+              <option value="KtoC">K → °C</option>
+            </select>
+          </div>
+          <button class="btn btn-primary btn-full" onclick="convertTemp()">แปลง</button>
+          <div id="result-conv-temp" class="result-box">
+            <div class="result-value" id="r-conv-temp" style="font-size:1.2rem;">—</div>
+          </div>
+          <div style="margin-top:1rem;">
+            <div class="formula-hint">°F = (°C × 9/5) + 32<br>°C = (°F − 32) × 5/9<br>K = °C + 273.15</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ===== NAV =====
+function showTab(id) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+function showResult(id, show = true, isError = false) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.toggle('show', show);
+  el.classList.toggle('error', isError);
+}
+
+function round2(n) { return Math.round(n * 100) / 100; }
+
+// ===== BODY METRICS =====
+function calcBodyMetrics() {
+  const weight = parseFloat(document.getElementById('bm-weight').value);
+  const height = parseFloat(document.getElementById('bm-height').value);
+  const gender = document.getElementById('bm-gender').value;
+  if (!weight || !height) return alert('กรุณากรอกข้อมูลให้ครบ');
+
+  const heightIn = height / 2.54;
+  const ibw = gender === 'male'
+    ? 50 + 2.3 * Math.max(0, heightIn - 60)
+    : 45.5 + 2.3 * Math.max(0, heightIn - 60);
+  const adjbw = ibw + 0.4 * (weight - ibw);
+  const lbw = gender === 'male'
+    ? (9270 * weight) / (6680 + 216 * (weight / (height / 100) ** 2))
+    : (9270 * weight) / (8780 + 244 * (weight / (height / 100) ** 2));
+  const bsa = Math.sqrt((height * weight) / 3600);
+  const bmi = weight / ((height / 100) ** 2);
+
+  let bmiCat = '';
+  if (bmi < 18.5) bmiCat = '⬇️ Underweight';
+  else if (bmi < 25) bmiCat = '✅ Normal';
+  else if (bmi < 30) bmiCat = '⚠️ Overweight';
+  else bmiCat = '🔴 Obese';
+
+  document.getElementById('r-bmi').textContent = round2(bmi);
+  document.getElementById('r-bmi-cat').textContent = bmiCat;
+  document.getElementById('r-ibw').textContent = round2(ibw);
+  document.getElementById('r-adjbw').textContent = weight > ibw ? round2(adjbw) : 'N/A (ABW ≤ IBW)';
+  document.getElementById('r-lbw').textContent = round2(lbw);
+  document.getElementById('r-bsa').textContent = round2(bsa);
+  showResult('result-body');
+}
+
+// ===== CrCl =====
+function calcCrCl() {
+  const age = parseFloat(document.getElementById('cc-age').value);
+  const weight = parseFloat(document.getElementById('cc-weight').value);
+  const scr = parseFloat(document.getElementById('cc-scr').value);
+  const gender = document.getElementById('cc-gender').value;
+  if (!age || !weight || !scr) return alert('กรุณากรอกข้อมูลให้ครบ');
+
+  let crcl = ((140 - age) * weight) / (72 * scr);
+  if (gender === 'female') crcl *= 0.85;
+
+  let stage = '', color = '', note = '';
+  if (crcl >= 90) { stage = 'G1 — ปกติ / ≥90 mL/min'; color = '#22c55e'; }
+  else if (crcl >= 60) { stage = 'G2 — ลดเล็กน้อย / 60–89'; color = '#84cc16'; }
+  else if (crcl >= 30) { stage = 'G3 — ลดปานกลาง / 30–59'; color = '#f59e0b'; note = '⚠️ ปรับขนาดยาหลายชนิด เช่น Metformin, DOAC, ยาต้านเชื้อ'; }
+  else if (crcl >= 15) { stage = 'G4 — ลดมาก / 15–29'; color = '#ef4444'; note = '🚨 ระมัดระวังสูงมาก ปรึกษาแพทย์ไต'; }
+  else { stage = 'G5 — ไตวายระยะสุดท้าย / <15'; color = '#dc2626'; note = '🚨 ต้องการการฟอกไต'; }
+
+  document.getElementById('r-crcl').textContent = round2(crcl);
+  document.getElementById('r-crcl-stage').innerHTML = `<span style="color:${color};font-weight:600;">${stage}</span>`;
+  document.getElementById('r-crcl-note').textContent = note;
+  showResult('result-crcl');
+}
+
+// ===== IV RATE =====
+function calcIVRate() {
+  const v = parseFloat(document.getElementById('iv-vol').value);
+  const t = parseFloat(document.getElementById('iv-time').value);
+  if (!v || !t) return alert('กรุณากรอกข้อมูลให้ครบ');
+  document.getElementById('r-ivrate').textContent = round2(v / t);
+  showResult('result-iv');
+}
+
+function calcDripRate() {
+  const v = parseFloat(document.getElementById('dr-vol').value);
+  const t = parseFloat(document.getElementById('dr-time').value);
+  const f = parseFloat(document.getElementById('dr-factor').value);
+  if (!v || !t) return alert('กรุณากรอกข้อมูลให้ครบ');
+  document.getElementById('r-drip').textContent = round2((v * f) / t);
+  showResult('result-drip');
+}
+
+function calcWeightBased() {
+  const dose = parseFloat(document.getElementById('wb-dose').value);
+  const w = parseFloat(document.getElementById('wb-weight').value);
+  const mg = parseFloat(document.getElementById('wb-drugmg').value);
+  const ml = parseFloat(document.getElementById('wb-bagml').value);
+  if (!dose || !w || !mg || !ml) return alert('กรุณากรอกข้อมูลให้ครบ');
+  const conc = (mg * 1000) / ml; // mcg/mL
+  const rate = (dose * w * 60) / conc;
+  document.getElementById('r-wb-conc').textContent = round2(conc) + ' mcg/mL';
+  document.getElementById('r-wb-rate').textContent = round2(rate) + ' mL/hr';
+  showResult('result-wb');
+}
+
+// ===== PEDIATRIC =====
+function calcPediatric() {
+  const w = parseFloat(document.getElementById('ped-weight').value);
+  const age = parseFloat(document.getElementById('ped-age').value);
+  const ageMo = parseFloat(document.getElementById('ped-agemonth').value);
+  const adult = parseFloat(document.getElementById('ped-adultdose').value);
+  if (!adult) return alert('กรุณากรอก Adult dose');
+
+  const clark = w ? round2((w / 68) * adult) : '—';
+  const young = age ? round2((age / (age + 12)) * adult) : '—';
+  const fried = ageMo ? round2((ageMo / 150) * adult) : '—';
+  let bsaPed = '—';
+  if (w && document.getElementById('bm-height').value) {
+    const h = parseFloat(document.getElementById('bm-height').value);
+    bsaPed = round2((Math.sqrt((h * w) / 3600) / 1.73) * adult);
+  } else if (w) {
+    // rough estimate without height
+    bsaPed = '(ต้องมีส่วนสูง — ไปกรอกที่ Body Metrics)';
+  }
+
+  document.getElementById('r-clark').textContent = clark;
+  document.getElementById('r-young').textContent = young;
+  document.getElementById('r-fried').textContent = fried;
+  document.getElementById('r-ped-bsa').textContent = bsaPed;
+  showResult('result-ped');
+}
+
+// ===== HEPARIN =====
+function calcHeparin() {
+  const w = parseFloat(document.getElementById('hep-weight').value);
+  const units = parseFloat(document.getElementById('hep-units').value);
+  const bagml = parseFloat(document.getElementById('hep-bagml').value);
+  const bolusDose = parseFloat(document.getElementById('hep-bolus').value);
+  const initRate = parseFloat(document.getElementById('hep-initrate').value);
+  if (!w || !units || !bagml) return alert('กรุณากรอกข้อมูลให้ครบ');
+
+  const conc = units / bagml; // units/mL
+  const bolus = w * bolusDose;
+  const bolusVol = bolus / conc;
+  const infRate = (w * initRate) / conc;
+
+  document.getElementById('r-hep-conc').textContent = round2(conc) + ' units/mL';
+  document.getElementById('r-hep-bolus').textContent = round2(bolus) + ' units';
+  document.getElementById('r-hep-bolvol').textContent = round2(bolusVol) + ' mL';
+  document.getElementById('r-hep-rate').textContent = round2(infRate) + ' mL/hr';
+  showResult('result-hep');
+}
+
+// ===== INSULIN =====
+function calcInsulin() {
+  const units = parseFloat(document.getElementById('ins-units').value);
+  const vol = parseFloat(document.getElementById('ins-vol').value);
+  const dose = parseFloat(document.getElementById('ins-dose').value);
+  if (!units || !vol || !dose) return alert('กรุณากรอกข้อมูลให้ครบ');
+  const conc = units / vol;
+  const rate = dose / conc;
+  document.getElementById('r-ins-conc').textContent = round2(conc) + ' units/mL';
+  document.getElementById('r-ins-rate').textContent = round2(rate) + ' mL/hr';
+  showResult('result-ins');
+}
+
+// ===== VASOPRESSORS =====
+function calcVaso() {
+  const drug = document.getElementById('vaso-drug').value;
+  const dose = parseFloat(document.getElementById('vaso-dose').value);
+  const w = parseFloat(document.getElementById('vaso-weight').value);
+  const mg = parseFloat(document.getElementById('vaso-drugmg').value);
+  const bagml = parseFloat(document.getElementById('vaso-bagml').value);
+  if (!dose || !w || !mg || !bagml) return alert('กรุณากรอกข้อมูลให้ครบ');
+
+  const conc = (mg * 1000) / bagml; // mcg/mL
+  const rate = (dose * w * 60) / conc;
+
+  const notes = {
+    dopamine: 'Low: 2–5 mcg/kg/min (renal), Mid: 5–10 (cardiac), High: >10 (vasopressor)',
+    norepinephrine: 'Usual: 0.01–3 mcg/kg/min — First-line for septic shock',
+    dobutamine: 'Usual: 2–20 mcg/kg/min — Positive inotrope',
+    epinephrine: 'Usual: 0.01–1 mcg/kg/min — สำรองเมื่อ NE ไม่พอ'
+  };
+
+  document.getElementById('r-vaso-conc').textContent = round2(conc) + ' mcg/mL';
+  document.getElementById('r-vaso-rate').textContent = round2(rate) + ' mL/hr';
+  document.getElementById('r-vaso-note').textContent = notes[drug] || '';
+  showResult('result-vaso');
+}
+
+// ===== DILUTION =====
+function calcDilution() {
+  const c1 = parseFloat(document.getElementById('dil-c1').value);
+  const c2 = parseFloat(document.getElementById('dil-c2').value);
+  const v2 = parseFloat(document.getElementById('dil-v2').value);
+  if (!c1 || !c2 || !v2) return alert('กรุณากรอกข้อมูลให้ครบ');
+  if (c2 >= c1) return alert('C₂ ต้องน้อยกว่า C₁');
+  const v1 = (c2 * v2) / c1;
+  document.getElementById('r-dil-v1').textContent = round2(v1);
+  document.getElementById('r-dil-v2').textContent = v2;
+  showResult('result-dil');
+}
+
+function calcAlligation() {
+  const high = parseFloat(document.getElementById('all-high').value);
+  const low = parseFloat(document.getElementById('all-low').value);
+  const des = parseFloat(document.getElementById('all-des').value);
+  const total = parseFloat(document.getElementById('all-total').value);
+  if (!high || !low || !des || !total) return alert('กรุณากรอกข้อมูลให้ครบ');
+  if (des <= low || des >= high) return alert('Desired ต้องอยู่ระหว่าง High และ Low');
+  const partsHigh = des - low;
+  const partsLow = high - des;
+  const totalParts = partsHigh + partsLow;
+  const volHigh = (partsHigh / totalParts) * total;
+  const volLow = (partsLow / totalParts) * total;
+  document.getElementById('r-all-high').textContent = round2(volHigh) + ' mL';
+  document.getElementById('r-all-low').textContent = round2(volLow) + ' mL';
+  showResult('result-all');
+}
+
+// ===== PK =====
+function calcLD() {
+  const cp = parseFloat(document.getElementById('ld-cp').value);
+  const vd = parseFloat(document.getElementById('ld-vd').value);
+  const w = parseFloat(document.getElementById('ld-weight').value);
+  const f = parseFloat(document.getElementById('ld-f').value);
+  if (!cp || !vd || !w || !f) return alert('กรุณากรอกข้อมูลให้ครบ');
+  const ld = (vd * cp * w) / f;
+  document.getElementById('r-ld').textContent = round2(ld);
+  showResult('result-ld');
+}
+
+function calcMD() {
+  const cl = parseFloat(document.getElementById('md-cl').value);
+  const css = parseFloat(document.getElementById('md-css').value);
+  const w = parseFloat(document.getElementById('md-weight').value);
+  const tau = parseFloat(document.getElementById('md-tau').value);
+  const f = parseFloat(document.getElementById('md-f').value);
+  if (!cl || !css || !w || !tau || !f) return alert('กรุณากรอกข้อมูลให้ครบ');
+  const md = (cl * css * w * tau) / f;
+  document.getElementById('r-md').textContent = round2(md);
+  showResult('result-md');
+}
+
+// ===== UNIT CONVERSION =====
+const weightToKg = { kg: 1, g: 1e-3, mg: 1e-6, mcg: 1e-9, lb: 0.453592, oz: 0.0283495 };
+function convertWeight() {
+  const val = parseFloat(document.getElementById('conv-weight-val').value);
+  const from = document.getElementById('conv-weight-from').value;
+  const to = document.getElementById('conv-weight-to').value;
+  if (isNaN(val)) return;
+  const result = val * weightToKg[from] / weightToKg[to];
+  document.getElementById('r-conv-weight').textContent = `${val} ${from} = ${result.toPrecision(6)} ${to}`;
+  showResult('result-conv-weight');
+}
+
+const volToML = { L: 1000, mL: 1, mcL: 0.001, tsp: 4.92892, tbsp: 14.7868, fl_oz: 29.5735 };
+function convertVolume() {
+  const val = parseFloat(document.getElementById('conv-vol-val').value);
+  const from = document.getElementById('conv-vol-from').value;
+  const to = document.getElementById('conv-vol-to').value;
+  if (isNaN(val)) return;
+  const result = val * volToML[from] / volToML[to];
+  document.getElementById('r-conv-vol').textContent = `${val} ${from} = ${result.toPrecision(6)} ${to}`;
+  showResult('result-conv-vol');
+}
+
+function convertTemp() {
+  const val = parseFloat(document.getElementById('conv-temp-val').value);
+  const mode = document.getElementById('conv-temp-mode').value;
+  if (isNaN(val)) return;
+  let result, label;
+  if (mode === 'CtoF') { result = (val * 9/5) + 32; label = '°F'; }
+  else if (mode === 'FtoC') { result = (val - 32) * 5/9; label = '°C'; }
+  else if (mode === 'CtoK') { result = val + 273.15; label = 'K'; }
+  else { result = val - 273.15; label = '°C'; }
+  document.getElementById('r-conv-temp').textContent = `= ${round2(result)} ${label}`;
+  showResult('result-conv-temp');
+}
+</script>
+</body>
+</html>
